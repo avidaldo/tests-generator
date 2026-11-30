@@ -241,6 +241,40 @@ class EditorImprovementsTests(unittest.TestCase):
         self.assertIn("LISTA", self.panel._format_hint_label.text())
         self.assertEqual(q.status, QuestionStatus.PENDING)
 
+    def test_status_buttons_work_after_empty_panel(self) -> None:
+        # The window shows an empty panel at start-up, which disables the status buttons.
+        # They must come back for the next question: a disabled button ignores clicks silently.
+        q = Question(
+            id="Q1", name="Q1", question_text="Stem", general_feedback="", category_path="Cat",
+            status=QuestionStatus.PENDING,
+            answers=[
+                Answer(text="Correct", fraction="100"),
+                Answer(text="W1", fraction="-33.33333"),
+                Answer(text="W2", fraction="-33.33333"),
+                Answer(text="W3", fraction="-33.33333"),
+            ]
+        )
+        self.model.add_questions([q])
+        self.panel.set_question(None)
+        self.panel.set_question(q)
+
+        self.panel._revisar_btn.click()
+        self.assertEqual(q.status, QuestionStatus.REVIEW)
+        self.panel._lista_btn.click()
+        self.assertEqual(q.status, QuestionStatus.READY)
+        self.panel._pendiente_btn.click()
+        self.assertEqual(q.status, QuestionStatus.PENDING)
+
+    def test_empty_panel_disables_and_clears_status_buttons(self) -> None:
+        q = _question_with_one_unreviewed_distractor(QuestionStatus.REVIEW)
+        self.model.add_questions([q])
+        self.panel.set_question(q)
+        self.panel.set_question(None)
+
+        for button in (self.panel._pendiente_btn, self.panel._revisar_btn, self.panel._lista_btn):
+            self.assertFalse(button.isEnabled())
+            self.assertFalse(button.isChecked())
+
     def test_auto_navigation_on_status_lista(self) -> None:
         # Create a MainWindow instance
         window = MainWindow(autosave_file=self._autosave_file)

@@ -275,6 +275,12 @@ class QuestionDetailPanel(QWidget):
         self._lista_btn.setToolTip(tr("tooltip.ready"))
         header.addWidget(self._lista_btn)
 
+        self._status_buttons = {
+            QuestionStatus.PENDING: self._pendiente_btn,
+            QuestionStatus.REVIEW: self._revisar_btn,
+            QuestionStatus.READY: self._lista_btn,
+        }
+
         self._easy_btn = QPushButton(tr("btn.easy"))
         self._easy_btn.setCheckable(True)
         self._easy_btn.setMinimumWidth(80)
@@ -542,8 +548,9 @@ class QuestionDetailPanel(QWidget):
             if hasattr(self, "_review_notes_group"):
                 self._review_notes_group.setVisible(False)
             self._clear_answers()
-            self._lista_btn.setEnabled(False)
-            self._revisar_btn.setEnabled(False)
+            for status_button in self._status_buttons.values():
+                status_button.setEnabled(False)
+                status_button.setChecked(False)
             self._easy_btn.setEnabled(False)
             self._easy_btn.setChecked(False)
             self._purge_btn.setEnabled(False)
@@ -574,9 +581,10 @@ class QuestionDetailPanel(QWidget):
         )
 
         # Status segmented control: exactly one button reflects the current status.
-        self._pendiente_btn.setChecked(q.status == QuestionStatus.PENDING)
-        self._revisar_btn.setChecked(q.status == QuestionStatus.REVIEW)
-        self._lista_btn.setChecked(q.status == QuestionStatus.READY)
+        # Re-enabled here because the empty-panel branch above disables them.
+        for status, status_button in self._status_buttons.items():
+            status_button.setEnabled(True)
+            status_button.setChecked(q.status == status)
 
         # Signal whether "Lista" is currently reachable (valid format).
         format_errors = self._validate_format(q)
