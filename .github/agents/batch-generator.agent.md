@@ -35,7 +35,7 @@ Critical inherited rules:
 - 7 options per question: 1 correct (`fraction: "100"`) + 6 distractors (`fraction: "-50"`).
 - EQF Level 7 (Master's degree).
 - If `output_language` is Castellano or Spanish, generate all learner-facing text in Spanish. Keep domain-standard technical terms in English; include the English term in parentheses on first mention only.
-- No learner-facing source attribution (`según el material`, `according to the notes`, `in the notebook`, etc.).
+- No learner-facing source attribution (`según el material`, `according to the notes`, `in the notebook`, etc.), except the closing pointer of `general_feedback` when a published notes URL is given ([item rules](../../docs/item-rules.md#pointing-to-the-notes)).
 - If `model_label` is not `"omit"`, include `generated_by_model` on every question in the batch.
 - Do not generate syntax or API questions unless `Question focus: syntax-included` is set in the subcategory file.
 

@@ -5,7 +5,7 @@ agent: agent
 tools:
   - read
   - create
-argument-hint: 'ONE subcategory-*.md file path; Stage 3 output root; optional output language (default: ask), batch size (default: 20), SURF-* scope (default: all), model label'
+argument-hint: 'ONE subcategory-*.md file path; Stage 3 output root; optional output language (default: ask), batch size (default: 20), SURF-* scope (default: all), model label, published notes URL'
 ---
 
 # Question Generation Agent
@@ -57,6 +57,7 @@ The user may additionally specify:
 | **Question batch size** | `20` | `1`–`20` |
 | **Surface scope** | `all` | `all` · explicit `SURF-*` list from the subcategory file |
 | **Model label** | omitted | Any stable freeform label such as `gpt-5.4`, `claude-sonnet-4`, or a user-defined run tag |
+| **Published notes URL** | omitted | Base URL of the source files at the version students study (the published branch, not a working branch), e.g. `https://github.com/<owner>/<repo>/blob/master/`. When given, every `general_feedback` ends with the pointer paragraph described in [item rules](../docs/item-rules.md#pointing-to-the-notes), built from the concept's `*Source:* file §Section` in the subcategory file. |
 
 Use these parameters to generate repeated batches from the same subcategory when the material supports more than one safe output window.
 
@@ -148,7 +149,7 @@ Generate questions about code constructs, API usage, syntax patterns, and implem
 
 **Content:**
 - Focus on deep comprehension, procedures, and relationships between concepts
-- Learner-facing text must be self-contained in `question_text`, `general_feedback`, and `answers[].feedback`: include the needed context directly in the field itself; keep source grounding in `source_ref`, not in learner-facing attribution
+- Learner-facing text must be self-contained in `question_text`, `general_feedback`, and `answers[].feedback`: include the needed context directly in the field itself; keep source grounding in `source_ref`, not in learner-facing attribution. The one exception is the closing pointer paragraph of `general_feedback` when a **Published notes URL** is given ([item rules](../docs/item-rules.md#pointing-to-the-notes)): it links the section that explains the claim, and the explanation before it still stands on its own
 - Forbidden learner-facing anchors include phrases such as `según el material`, `según las notas`, `según el cuaderno`, `del material`, `according to the material`, `according to the notes`, `the material`, `in the notebook`, and equivalent references to notes, notebooks, slides, class materials, or the source file
 - If a draft stem or feedback uses external attribution, rewrite it by embedding the needed fact, distinction, or scenario directly in the learner-facing text
   - ✅ `¿Qué afirmación describe correctamente la relación entre AI y machine learning?`
@@ -247,7 +248,7 @@ Examples:
 
 The feedback for the correct answer must explain *why* it is correct, not just restate it.
 
-All feedback must be self-contained learner-facing text. Explain the correctness or falseness directly from the concept or scenario in the question; do not attribute the explanation to "the material", notes, notebooks, slides, or source files.
+All feedback must be self-contained learner-facing text. Explain the correctness or falseness directly from the concept or scenario in the question; do not attribute the explanation to "the material", notes, notebooks, slides, or source files. When a **Published notes URL** is given, `general_feedback` then closes with one pointer paragraph, `<p>Se explica en <a href="…">UD1-04 · Section title</a>.</p>` (in the output language), linking the heading of the published notes that explains the claim. If that published section does not explain the claim well, redesign the question instead of linking it.
 
 Before finalizing each question, run an answer-length bias pass on the option texts using normalized learner-visible text only. Ignore HTML wrappers, editor boilerplate, and formatting tags. If the correct option is uniquely the longest or shortest by a clear margin, rewrite the answer set so length/detail alone does not signal correctness. If the correct option genuinely needs more detail, expand the distractors to comparable specificity instead of leaving the correct option as the only fully developed answer.
 
@@ -259,7 +260,7 @@ Before finalizing the JSON, verify all of the following:
 2. The batch covers distinct surfaces rather than repeating the same narrow angle.
 3. The batch includes the highest-yield material available in the selected scope: procedures, scenarios, comparisons, misconceptions, and decision criteria should not be omitted in favor of easy definitional questions.
 4. No question depends on knowledge not stated in the subcategory file.
-5. Run a final learner-facing text pass on every `question_text`, `general_feedback`, and `answers[].feedback`: each field must be self-contained and understandable without the source file, notes, notebook, slides, or class materials.
+5. Run a final learner-facing text pass on every `question_text`, `general_feedback`, and `answers[].feedback`: each field must be self-contained and understandable without the source file, notes, notebook, slides, or class materials. When a **Published notes URL** is given, also check that every `general_feedback` ends with the pointer paragraph and that each link targets a heading that exists in the published version.
 6. If any learner-facing field contains a forbidden anchor such as `según el material`, `según las notas`, `según el cuaderno`, `del material`, `according to the material`, `according to the notes`, `the material`, or `in the notebook`, rewrite that field before saving JSON. Preserve the tested concept, difficulty, and `source_ref`; change only the wording needed to embed the context directly.
 7. For every definition, distinction, taxonomy, hierarchy, or misconception-correction question, check whether the stem still works with the narrative wrapper removed. If it does, save the direct version instead of the wrapped one.
 8. For every question, check whether the stem relies on graded or comparative wording such as `mejor`, `más apropiada`, `más precisa`, `best`, `most appropriate`, `closest match`, or `least wrong`. If it does, rewrite the stem into direct binary wording or state the explicit condition that makes one answer uniquely correct.
@@ -298,7 +299,7 @@ The saved file must contain raw JSON only, with no Markdown fences and no surrou
       "id": "SUBCAT_Q001",
       "name": "Q001: Nombre descriptivo de la pregunta",
       "question_text": "<p>Enunciado de la pregunta en HTML.</p>",
-      "general_feedback": "<p>Explicación didáctica completa de la respuesta correcta y por qué los errores son comunes.</p>",
+      "general_feedback": "<p>Explicación didáctica completa de la respuesta correcta y por qué los errores son comunes.</p><p>Se explica en <a href=\"https://github.com/owner/repo/blob/master/notes/02-normalizacion.md#escalado-de-variables\">02 · Escalado de variables</a>.</p>",
       "category_path": "$course$/top/Categoria/Subcategoria",
       "status": "pending",
       "source_ref": "NORM-01, NORM-03",

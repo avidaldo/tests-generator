@@ -98,6 +98,25 @@ def test_references_to_the_material() -> None:
     assert "LANG-SELF" in _rules(question)
 
 
+def test_the_closing_pointer_to_the_notes_may_name_them() -> None:
+    question = _clean_question()
+    question["general_feedback"] += (
+        '<p>Se explica en <a href="https://example.org/apuntes/02.md#escalado">los apuntes de UD2-02</a>.</p>'
+    )
+
+    assert "LANG-SELF" not in _rules(question)
+
+
+def test_the_pointer_exemption_covers_only_the_closing_paragraph() -> None:
+    question = _clean_question()
+    question["general_feedback"] = (
+        "<p>Esa es la distinción central del material.</p>"
+        '<p>Se explica en <a href="https://example.org/apuntes/02.md#escalado">UD2-02</a>.</p>'
+    )
+
+    assert "LANG-SELF" in _rules(question)
+
+
 def test_trust_framing() -> None:
     question = _clean_question()
     question["answers"][2]["text"] = "<p>Escalar no hace falta: basta con entrenar y confiar en que el modelo compense.</p>"

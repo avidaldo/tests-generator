@@ -64,11 +64,20 @@ Feedback is written from the reasoning (`why_right`, `why_wrong`), so it doubles
 - **FB-MATCH** · C · error — Each distractor's feedback refutes that distractor's exact statement: it names what the option claims, corrects only the false part and never contradicts a true part.
 - **FB-HEDGE** · lint + C · warning — Feedback says plainly that an option is wrong. If the refutation needs a hedge ("casi correcta", "no es la mejor"), the distractor is defensible (DIS-FALSE): replace it.
 - **FB-THIN** · lint · warning — Every option's feedback explains, in at least five words beyond "Correcto." or "Incorrecto.".
-- **FB-GENERAL** · C · warning — The general feedback teaches the claim in two or three sentences: what is true, and why the tempting wrong answers are tempting.
+- **FB-GENERAL** · C · warning — The general feedback teaches the claim in two or three sentences: what is true, and why the tempting wrong answers are tempting. When the course notes are published, it ends with a paragraph that points to the section explaining the claim (see below).
+
+### Pointing to the notes
+
+The student reads the feedback after the attempt, and the closing paragraph tells them where to study what they missed. It is also a check on the item: a claim that can't be pointed to a section that explains it well is not grounded, and the item changes, not the pointer.
+
+- **Form.** One last paragraph, in the exam's language: `<p>Se explica en <a href="…">UD1-04 · Section title</a>.</p>`, with one link per section and the sections joined by "y". The link text names the note and the heading; when the claim sits in a bold paragraph or a table inside the section, add its name after a `›`: `UD1-04 · Arquitectura de alto nivel de una aplicación › Dónde vive cada lógica`.
+- **Target.** The version students studied for the exam: the published branch (for instance `https://github.com/<owner>/<repo>/blob/master/<path>.md`), never a working branch with later fixes. If the notes are being corrected for the next course, the item follows the published text, and a claim the published text explains badly is changed or dropped.
+- **Anchor.** Only headings have anchors; a bold paragraph doesn't. Use the heading's anchor as the platform renders it (on GitHub: lower case, punctuation removed, spaces turned into hyphens, accents kept), and check it against the rendered page.
+- **Scope.** The pointer is the only learner-facing text that refers to the material (LANG-SELF); the rest of the feedback still stands on its own.
 
 ## Language
 
-- **LANG-SELF** · lint · error — Learner-facing text stands on its own: it never refers to "el material", the notes, a notebook or the slides; any fact the item needs is stated in it.
+- **LANG-SELF** · lint · error — Learner-facing text stands on its own: it never refers to "el material", the notes, a notebook or the slides; any fact the item needs is stated in it. The one exception is the paragraph that closes the general feedback and links to the notes (FB-GENERAL); lint skips it.
 - **LANG-CLEAR** · C · warning — The item is hard because of the concept, not the prose: plain, direct Spanish, short sentences, no ornate or over-formal wording, and no story or speaker the question doesn't need (if removing the wrapper changes neither the answer nor the difficulty, remove it).
 - **LANG-TRUST** · lint · error — No "confiar en que…": technical systems work in a defined way, not on hope.
 - **LANG-GLOSSARY** · C · warning — Technical terms follow the course glossary, with one term per concept in every option. A term kept in English goes in italics and takes the gender of its Spanish equivalent; acronyms and product names don't go in italics.

@@ -18,7 +18,7 @@ Supporting background: [distractor_design.md](distractor_design.md) (psychometri
 1. Generate questions only from the provided Stage 2 subcategory file.
 2. Do not inject external knowledge beyond that file.
 3. Use `SURF-*` entries as primary coverage units when they exist.
-4. Keep source traceability in `source_ref`; learner-facing fields (`question_text`, `general_feedback`, `answers[].feedback`) must stand on their own.
+4. Keep source traceability in `source_ref`; learner-facing fields (`question_text`, `general_feedback`, `answers[].feedback`) must stand on their own. When the notes are published, `general_feedback` closes with a link to the section that explains the claim ([item rules](item-rules.md#pointing-to-the-notes)).
 
 ## 2. Mandatory structural constraints
 
@@ -51,7 +51,7 @@ Reject a question or batch if any check fails:
 - [ ] Stem does not leak the answer or presume the conclusion ([stem-design.md](rules/stem-design.md) §2–§3).
 - [ ] Single coherent target; unrelated concepts are not bundled ([stem-design.md](rules/stem-design.md) §5).
 - [ ] 7 options with valid fractions and mandatory feedback.
-- [ ] Self-contained learner-facing text, no external-material anchors.
+- [ ] Self-contained learner-facing text, no external-material anchors except the closing pointer to the published notes in `general_feedback`.
 - [ ] No distractor contradicts the stem; none is a lazy partial-element or non-answer ([distractor-design.md](rules/distractor-design.md) §2–§4).
 - [ ] Plausible, varied distractors; passes adversarial validation.
 - [ ] Passes length/structure/position/triviality/absurdity checks ([anti-bias.md](rules/anti-bias.md)).

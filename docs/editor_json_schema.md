@@ -97,7 +97,7 @@ The `Abrir sesión de revisión...` action accepts this envelope. Older editor-s
 | `id` | string | yes | Sequential code within the subcategory: `SUBCAT_Q001`, `SUBCAT_Q002`, … Use a short uppercase abbreviation of the subcategory. |
 | `name` | string | yes | Human-readable label: `"Q001: Concepto principal de la pregunta"`. |
 | `question_text` | string | yes | HTML. Wrap code samples in `<code>` or `<pre>`. No inline styles. |
-| `general_feedback` | string | yes | HTML. Full didactic explanation of the correct answer and why distractors are wrong. Shown to the student after the attempt. |
+| `general_feedback` | string | yes | HTML. Full didactic explanation of the correct answer and why distractors are wrong. Shown to the student after the attempt. When the notes are published, it ends with a `<p>Se explica en <a href="…">…</a>.</p>` paragraph linking the section that explains the claim ([item rules](item-rules.md#pointing-to-the-notes)). |
 | `category_path` | string | yes | Full Moodle category path: `$course$/top/CategoryRoot/Subcategory`. |
 | `status` | string | yes | Review state. One of `"pending"` · `"review"` · `"ready"`. Generated questions always start as `"pending"`. Legacy Spanish values (`"pendiente"`/`"revisar"`/`"lista"`) are still accepted on load and migrated automatically. |
 | `is_easy` | boolean | no | Difficulty flag. `true` marks the question as easy. Only meaningful on `"ready"` questions; used for difficulty-filtered exports. Defaults to `false` if omitted. |

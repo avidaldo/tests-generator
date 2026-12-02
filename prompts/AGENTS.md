@@ -79,7 +79,7 @@ Each stage is run manually by the user. Stages 1 and 3 are parallelizable (indep
 - When the user provides a Stage 3 output root, derive a deterministic per-subcategory folder beneath it using the input filename with the `subcategory-` prefix removed, then write `batch-###.json` there.
 - Never overwrite an existing batch file implicitly. Repeated runs should create the next free `batch-###.json` in that same subcategory folder unless the user explicitly requests a specific batch number.
 - If a Stage 3 run includes a model label, keep one stable value per written batch and write it to `generated_by_model` on every question in that batch.
-- Stage 3 learner-facing text must be self-contained. `question_text`, `general_feedback`, and `answers[].feedback` must not refer to "the material", "the notes", "the notebook", slides, or similar external anchors; source attribution belongs in `source_ref`, not in learner-facing text.
+- Stage 3 learner-facing text must be self-contained. `question_text`, `general_feedback`, and `answers[].feedback` must not refer to "the material", "the notes", "the notebook", slides, or similar external anchors; source attribution belongs in `source_ref`, not in learner-facing text. The one exception: when a **Published notes URL** is given, `general_feedback` ends with a paragraph that links the section of the published notes explaining the claim ([item rules](../docs/item-rules.md#pointing-to-the-notes)).
 - Stage 3 concept, taxonomy, hierarchy, and misconception-correction stems should be direct by default. Avoid graded or comparative ranking language such as `mejor`, `más apropiada`, `más precisa`, `best`, `most appropriate`, `best reflects`, `closest match`, or `least wrong` unless explicit conditions make one answer uniquely correct. Use scenario framing only when the concrete context materially changes the reasoning, diagnosis, trade-off, or procedural choice being tested.
 - Stage 3 distractors must be plausible to a student with partial knowledge. Avoid absurd, out-of-domain, or obviously opposite filler options; if a surface cannot support 6 plausible distractors from the subcategory file, redesign the item or choose a stronger surface instead of forcing weak fillers.
 
@@ -107,6 +107,7 @@ The prompts accept a small **Subject Profile**, but not every parameter belongs 
 | --------- | ------- | ------- | ------- |
 | **Question focus** | `summarize-sources`, `merge-summaries` | `conceptual-only` | `conceptual-only` · `syntax-included` |
 | **Output language** | `generate-questions` only | Source corpus language (inferred from the subcategory file); if unspecified, explicitly offer Castellano (Spanish) as the usual Stage 3 target | Any language; for translated output, keep domain-standard technical terms in English or include the English term in parentheses |
+| **Published notes URL** | `generate-questions` only | Omitted: no pointer to the notes | Base URL of the source files at the version students study, e.g. `https://github.com/<owner>/<repo>/blob/master/`; every `general_feedback` then ends with a link to the section that explains the claim |
 
 `generate-questions.prompt.md` inherits **Question focus** from the Stage 2 subcategory file header instead of exposing a local override.
 

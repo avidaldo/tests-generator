@@ -91,6 +91,9 @@ _MATERIAL = [
     re.compile(r"\baccording to the (material|notes|notebook|course|slides)\b"),
     re.compile(r"\b(in|from) the (course )?(material|notes|slides)\b"),
 ]
+# The general feedback may close with one paragraph that links the section of the notes explaining the claim
+# (FB-GENERAL): the only learner-facing text allowed to point to the material, so LANG-SELF skips it.
+_NOTES_POINTER = re.compile(r"<p\b[^>]*>(?:(?!</?p\b).)*<a\s[^>]*href=(?:(?!</?p\b).)*</p>\s*$", re.S | re.I)
 _TRUST = [re.compile(r"\bconfi(ar|ando|amos|a|an) en que\b"), re.compile(r"\by confiar\b")]
 _LOADED = [
     re.compile(
@@ -186,7 +189,8 @@ def lint_question(question: Mapping, expected_distractors: int | None, *, with_r
         if problems:
             add("FMT-HTML", f"{field_name}: {', '.join(problems)}", index)
         text = plain_text(html_text)
-        if match := _first_match(_MATERIAL, text):
+        own_text = plain_text(_NOTES_POINTER.sub("", html_text)) if field_name == "general feedback" else text
+        if match := _first_match(_MATERIAL, own_text):
             add("LANG-SELF", f"{field_name} refers to the material: '{match}'", index)
         if match := _first_match(_TRUST, text):
             add("LANG-TRUST", f"{field_name}: '{match}'", index)
