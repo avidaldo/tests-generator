@@ -1,7 +1,7 @@
 ---
 name: quiz-check
 description: Run the independent checker on quiz items - a pass without the key (can an option be eliminated from its wording alone? can the item be solved with the source, and can a distractor be defended?) and an audit with the key (feedback, misconceptions, the rules of docs/item-rules.md) - and merge both into the question file with a verdict per item. Use on a batch or review-session JSON when asked to check, verify or audit quiz items, or to calibrate the checker.
-argument-hint: <questions.json> [model: sonnet|opus|haiku|fable] [items: first-last]
+argument-hint: <questions.json> [model: sonnet|opus|haiku] [items: first-last]
 disable-model-invocation: true
 ---
 
