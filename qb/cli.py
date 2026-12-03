@@ -15,7 +15,7 @@ from qb.calibration import calibration_report, unlabelled_copy
 from qb.checks import BLIND_CHECKS, BLIND_MAP, attach_audit_checks, attach_blind_checks, blind_view
 from qb.export import ExportError, moodle_xml, select_questions
 from qb.lint import RULES, Finding, lint_document
-from qb.schema import STATUSES, load_json, normalize_status
+from qb.schema import STATUSES, WRONG_FRACTION_FIELD, load_json, normalize_status
 
 
 _STATUS_CHOICES = [*STATUSES, "pendiente", "revisar", "lista"]
@@ -53,7 +53,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                                   help="statuses to export (default: ready)")
     status_selection.add_argument("--all-statuses", action="store_true", help="export every question")
     export_parser.add_argument("--easy-only", action="store_true", help="export only questions marked easy")
-    export_parser.add_argument("--wrong-fraction", help="fraction for every distractor, e.g. -50 or -33.33333")
+    export_parser.add_argument("--wrong-fraction",
+                               help="fraction for every distractor, e.g. -50 or -33.33333; overrides the "
+                                    "file's wrong_fraction field (default: that field, else each "
+                                    "answer's own fraction)")
     export_parser.add_argument("-v", "--verbose", action="store_true", help="print a summary of the export")
 
     blind_parser = subcommands.add_parser(
@@ -161,8 +164,14 @@ def _export(args: argparse.Namespace) -> int:
               f"({len(all_questions)} questions in the file).", file=sys.stderr)
         return 1
 
+    if args.wrong_fraction is not None:
+        wrong_fraction, wrong_fraction_source = args.wrong_fraction, "--wrong-fraction"
+    elif WRONG_FRACTION_FIELD in data:
+        wrong_fraction, wrong_fraction_source = data[WRONG_FRACTION_FIELD], f"the file's {WRONG_FRACTION_FIELD}"
+    else:
+        wrong_fraction, wrong_fraction_source = None, ""
     try:
-        xml_text = moodle_xml(questions, wrong_fraction=args.wrong_fraction)
+        xml_text = moodle_xml(questions, wrong_fraction=wrong_fraction)
     except ExportError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
@@ -175,6 +184,10 @@ def _export(args: argparse.Namespace) -> int:
         by_status = Counter(normalize_status(question.get("status")) for question in all_questions)
         print(f"Exported {len(questions)} of {len(all_questions)} questions to {output_path}")
         print("  in the file: " + ", ".join(f"{status}: {count}" for status, count in sorted(by_status.items())))
+        if wrong_fraction is None:
+            print("  wrong answers: each answer's own fraction")
+        else:
+            print(f"  wrong answers: {wrong_fraction} (from {wrong_fraction_source})")
     return 0
 
 

@@ -154,6 +154,8 @@ class MainWindow(QMainWindow):
         self._current_state_file: Path | None = None
         self._session_dirty = False
         self._session_notes = ""
+        # The session file's wrong_fraction: kept on every save and applied by both exports; None keeps each answer's.
+        self._session_wrong_fraction: str | None = None
         self._suspend_dirty_tracking = False
         self._theme_mode = theme_mode
         self._next_question_to_select = None
@@ -514,6 +516,7 @@ class MainWindow(QMainWindow):
         status_message: str,
         is_dirty: bool = False,
         notes: str = "",
+        wrong_fraction: str | None = None,
     ):
         self._suspend_dirty_tracking = True
         try:
@@ -523,6 +526,7 @@ class MainWindow(QMainWindow):
         finally:
             self._suspend_dirty_tracking = False
         self._session_notes = notes
+        self._session_wrong_fraction = wrong_fraction
         self._current_state_file = current_state_file
         self._detail_panel.set_question(None)
         self._refresh_category_tree()
@@ -546,7 +550,7 @@ class MainWindow(QMainWindow):
 
     def _save_review_session_to_path(self, filepath: Path) -> bool:
         try:
-            save_state(self._model.questions, filepath, self._session_notes)
+            save_state(self._model.questions, filepath, self._session_notes, self._session_wrong_fraction)
             self._current_state_file = filepath
             self._settings.setValue("last_state_file", str(filepath))
             self._add_recent_session(filepath)
@@ -768,6 +772,7 @@ class MainWindow(QMainWindow):
                 filepath,
                 f"Abierta sesión con {len(review_session.questions)} preguntas",
                 notes=review_session.notes,
+                wrong_fraction=review_session.wrong_fraction,
             )
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Error al cargar: {e}")
@@ -787,13 +792,19 @@ class MainWindow(QMainWindow):
         )
         if file:
             try:
-                xml_content = generate_xml(lista_questions)
+                xml_content = generate_xml(lista_questions, self._session_wrong_fraction)
                 Path(file).write_text(xml_content, encoding="utf-8")
                 self._status_bar.showMessage(
-                    f"Exportadas {len(lista_questions)} preguntas Lista → {file}", 4000
+                    f"Exportadas {len(lista_questions)} preguntas Lista{self._wrong_fraction_label()} → {file}", 4000
                 )
             except Exception as e:
                 QMessageBox.critical(self, "Error", f"Error al exportar: {e}")
+
+    def _wrong_fraction_label(self) -> str:
+        """Status-bar suffix naming the session's wrong_fraction, or an empty string when it has none."""
+        if self._session_wrong_fraction is None:
+            return ""
+        return f" (cada error: {self._session_wrong_fraction} %)"
 
     def _export_xml_easy(self):
         easy_questions = [
@@ -817,10 +828,11 @@ class MainWindow(QMainWindow):
         )
         if file:
             try:
-                xml_content = generate_xml(easy_questions)
+                xml_content = generate_xml(easy_questions, self._session_wrong_fraction)
                 Path(file).write_text(xml_content, encoding="utf-8")
                 self._status_bar.showMessage(
-                    f"Exportadas {len(easy_questions)} preguntas Lista-Fácil → {file}", 4000
+                    f"Exportadas {len(easy_questions)} preguntas Lista-Fácil{self._wrong_fraction_label()} → {file}",
+                    4000,
                 )
             except Exception as e:
                 QMessageBox.critical(self, "Error", f"Error al exportar: {e}")
@@ -956,7 +968,9 @@ class MainWindow(QMainWindow):
             return
         if self._current_state_file is not None:
             try:
-                save_state(self._model.questions, self._current_state_file, self._session_notes)
+                save_state(
+                    self._model.questions, self._current_state_file, self._session_notes, self._session_wrong_fraction
+                )
                 self._settings.setValue("last_state_file", str(self._current_state_file))
                 self._clear_autosave()
                 self._set_session_dirty(False)
@@ -964,7 +978,7 @@ class MainWindow(QMainWindow):
                 pass  # Silent fail; keep dirty so the user can still save manually.
             return
         try:
-            save_state(self._model.questions, self._autosave_file, self._session_notes)
+            save_state(self._model.questions, self._autosave_file, self._session_notes, self._session_wrong_fraction)
             self._settings.setValue("autosave_file", str(self._autosave_file))
         except Exception:
             pass  # Silent fail for autosave
@@ -987,6 +1001,7 @@ class MainWindow(QMainWindow):
             f"Restauradas {len(review_session.questions)} preguntas",
             is_dirty=is_autosave_restore,
             notes=review_session.notes,
+            wrong_fraction=review_session.wrong_fraction,
         )
 
     def _auto_load_last_state(self):

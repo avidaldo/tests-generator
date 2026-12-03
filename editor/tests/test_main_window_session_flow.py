@@ -23,7 +23,7 @@ from PyQt6.QtCore import QSettings, QTimer  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMessageBox  # noqa: E402
 
 from file_io.state_io import load_review_session, save_state  # noqa: E402
-from models.question import Answer, Question  # noqa: E402
+from models.question import Answer, Question, QuestionStatus  # noqa: E402
 from views.main_window import MainWindow  # noqa: E402
 
 
@@ -143,6 +143,26 @@ class MainWindowSessionFlowTests(unittest.TestCase):
         self.assertTrue(self.window._autosave_file.exists())
         self.assertEqual(self.window._autosave_file.parent, Path(self._temp_dir.name))
 
+    def test_an_opened_wrong_fraction_survives_autosave_and_reaches_the_export(self) -> None:
+        import json
+        import xml.etree.ElementTree as ElementTree
+
+        temp_path = Path(self._temp_dir.name)
+        self.window._settings = QSettings(str(temp_path / "s.ini"), QSettings.Format.IniFormat)
+        session_path = temp_path / "session.json"
+        save_state([_make_ready_question()], session_path, wrong_fraction="-33.33333")
+
+        self.window._load_session_from_path(session_path)
+        self.window._mark_session_dirty()
+        self.window._do_autosave()
+        xml_path = temp_path / "exam.xml"
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(xml_path), "")):
+            self.window._export_xml()
+
+        self.assertEqual(json.loads(session_path.read_text(encoding="utf-8"))["wrong_fraction"], "-33.33333")
+        fractions = [answer.get("fraction") for answer in ElementTree.parse(xml_path).getroot().iter("answer")]
+        self.assertEqual(fractions, ["100", "-33.33333", "-33.33333", "-33.33333"])
+
     def test_xml_import_names_unreadable_files_and_keeps_the_readable_ones(self) -> None:
         readable_xml = Path(self._temp_dir.name) / "readable.xml"
         broken_xml = Path(self._temp_dir.name) / "broken.xml"
@@ -176,6 +196,15 @@ def _make_question(question_id: str = 'TST_Q001') -> Question:
         ],
     )
 
+
+
+def _make_ready_question() -> Question:
+    question = _make_question('READY_Q001')
+    question.status = QuestionStatus.READY
+    question.answers += [
+        Answer(text=f'<p>Distractor {index}</p>', fraction='-50', feedback='<p>Wrong.</p>') for index in (2, 3)
+    ]
+    return question
 
 _ONE_QUESTION_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <quiz>

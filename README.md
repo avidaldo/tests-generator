@@ -116,6 +116,8 @@ The editor also shows non-blocking warning markers when the correct option looks
 
 The normal manual path is `Archivo -> Exportar -> Moodle XML...` inside the editor. Only questions marked `lista` are exported.
 
+Each wrong answer subtracts 50% by default. To use another penalty in one exam, add `"wrong_fraction": "-33.33333"` (or another Moodle grade) at the top of its review-session JSON: both the editor's export and `qb export` apply it to every wrong answer, and the editor keeps it when it saves. See [Scoring](docs/editor_json_schema.md#scoring).
+
 For scripted conversion of a saved review-session JSON file, you can also use:
 
 ```bash

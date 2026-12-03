@@ -74,7 +74,7 @@ Data classes for quiz content.
 Session-level models for the Stage 4 workflow.
 
 - `ImportedSource(dataclass)`: Summary of one imported source artifact.
-- `ReviewSession(dataclass)`: Editor-owned review session containing `questions` and `imported_sources`.
+- `ReviewSession(dataclass)`: Editor-owned review session containing `questions`, `imported_sources`, `notes` and the optional `wrong_fraction` (the fraction every wrong answer gets on export; `None` keeps each answer's own). `from_questions(questions, notes="", wrong_fraction=None)` derives `imported_sources` from the questions.
 - Constants: `REVIEW_SESSION_ARTIFACT_TYPE`, `REVIEW_SESSION_VERSION`
 
 ### `models/question_diagnostics.py`
@@ -123,7 +123,7 @@ Imports from: `models.question`
 
 Moodle XML serialization, delegated to `qb.export.moodle_xml`, the single writer shared with `qb export` (escaping, CDATA splitting, uncategorized questions first, HTML sanitizing, and the 1 key + 3 distractors check of ready questions).
 
-- `generate_xml(questions: Sequence[Question]) -> str`: raises `qb.export.ExportError` for a question with the wrong shape.
+- `generate_xml(questions: Sequence[Question], wrong_fraction: str | None = None) -> str`: `wrong_fraction`, when given, replaces every distractor's fraction; raises `qb.export.ExportError` for an invalid `wrong_fraction` or a question with the wrong shape.
 
 Imports from: `models.question`, `file_io.state_io`, `qb.export`
 
@@ -139,9 +139,9 @@ Imports from: stdlib only
 
 Stage 4 review-session persistence and backward-compatible JSON import.
 
-- `save_state(questions: list[Question], filepath: Path)`
+- `save_state(questions: list[Question], filepath: Path, notes: str = "", wrong_fraction: str | None = None)`
 - `load_state(filepath: Path) -> list[Question]`
-- `save_review_session(review_session: ReviewSession, filepath: Path)`
+- `save_review_session(review_session: ReviewSession, filepath: Path)` — writes `wrong_fraction` only when the session has one, so files without it don't gain the key
 - `load_review_session(filepath: Path) -> ReviewSession` — accepts saved Stage 4 review-session JSON and backward-compatible legacy editor-state JSON; rejects raw Stage 3 batches
 - `load_stage3_batch(filepath: Path) -> list[Question]` — accepts only raw Stage 3 batch JSON for append-style import
 
@@ -155,6 +155,7 @@ Top-level window with toolbar, question list, filter sidebar, detail panel.
 
 - `StatusFilterProxyModel(QSortFilterProxyModel)`: Filters by status, category, and easy-only mode.
 - `MainWindow(QMainWindow)`: Owns the Stage 4 review-session workflow, including Stage 3 JSON file import, recursive Stage 3 folder import, review-session save/load, dirty-state tracking, Save/Discard/Cancel replacement prompts, secondary XML import, export, autosave, and theme application.
+  - Keeps the opened session's `notes` and `wrong_fraction` and passes them to every save, autosave and export; a new session has neither.
   - Autosave writes every change through to the session file; a session without a file goes to the crash-recovery backup (`autosave_file` argument, default `~/.moodle_editor_autosave.json`; tests must pass a temporary path). Loading a session is not an edit and never rewrites its file; a restored backup stays without a file until "Save as".
 
 Imports from: `models.*`, `views.question_detail`, `views.theme`, `file_io.*`

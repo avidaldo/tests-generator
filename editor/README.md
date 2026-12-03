@@ -51,7 +51,7 @@ Use these actions to persist the current Stage 4 working set. `Guardar sesión` 
 
 - `Archivo -> Exportar -> Moodle XML...`
 
-This exports only questions marked as `Lista`. The secondary `Moodle XML (solo fáciles)...` action exports only questions marked both `Lista` and `Fácil`.
+This exports only questions marked as `Lista`. The secondary `Moodle XML (solo fáciles)...` action exports only questions marked both `Lista` and `Fácil`. Both apply the session's `wrong_fraction`, when its JSON has one, to every wrong answer ([Scoring](../docs/editor_json_schema.md#scoring)).
 
 ## Secondary Actions
 

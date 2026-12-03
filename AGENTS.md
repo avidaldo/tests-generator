@@ -90,7 +90,7 @@ Each step is run manually. See the [Usage guide in README.md](README.md#usage-ge
 - Sync Python dependencies with `uv sync`; run the tests with `uv run pytest`.
 - Run the editor with `uv run python editor/main.py`.
 - Item rules, with the IDs every tool uses, are in [`docs/item-rules.md`](docs/item-rules.md). Check batches or review sessions against the deterministic ones with `uv run qb lint <files>` (`--summary` for counts per rule).
-- Export a review session to Moodle XML with `uv run qb export <input.json> <output.xml>` (ready questions only by default). `resources/json_to_moodle_xml.py` still works and calls it.
+- Export a review session to Moodle XML with `uv run qb export <input.json> <output.xml>` (ready questions only by default). `resources/json_to_moodle_xml.py` still works and calls it. A session's optional `wrong_fraction` field (e.g. `"-33.33333"`) sets the fraction of every wrong answer in this export and in the editor's; `--wrong-fraction` overrides it for one export ([Scoring](docs/editor_json_schema.md#scoring)).
 - The independent checker is the `/quiz-check` skill (`.claude/skills/quiz-check/`); it drives `qb blind` and `qb attach-checks`. Measure it on teacher-judged items with `qb calibrate prepare` and `qb calibrate report`.
 - Verify the notebook output filter is active with `nbstripout --status`.
 

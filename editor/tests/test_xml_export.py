@@ -41,5 +41,15 @@ class XmlExportTests(unittest.TestCase):
             generate_xml([question])
 
 
+    def test_wrong_fraction_replaces_every_distractor_fraction(self) -> None:
+        answers = [Answer("<p>Clave</p>", "100", "<p>Correcto.</p>")]
+        answers += [Answer(f"<p>D{index}</p>", "-50", "<p>Incorrecto.</p>") for index in range(3)]
+        question = Question("Q1", "Q1", "<p>Enunciado</p>", "", "$course$/top/X", answers, QuestionStatus.READY)
+
+        root = ElementTree.fromstring(generate_xml([question], wrong_fraction="-33.33333"))
+
+        fractions = [answer.get("fraction") for answer in root.iter("answer")]
+        self.assertEqual(fractions, ["100", "-33.33333", "-33.33333", "-33.33333"])
+
 if __name__ == '__main__':
     unittest.main()

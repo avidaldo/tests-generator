@@ -20,16 +20,27 @@ class ImportedSource:
 
 @dataclass
 class ReviewSession:
-    """Represents one editor-owned review session."""
+    """Represents one editor-owned review session.
+
+    wrong_fraction: the fraction every wrong answer gets on export (e.g. "-33.33333"), instead of its own;
+    None keeps each answer's fraction. The editor carries it unchanged; it is set by editing the JSON.
+    """
 
     questions: list[Question] = field(default_factory=list)
     imported_sources: list[ImportedSource] = field(default_factory=list)
     notes: str = ""
+    wrong_fraction: str | None = None
     artifact_type: str = REVIEW_SESSION_ARTIFACT_TYPE
     version: str = REVIEW_SESSION_VERSION
 
     @classmethod
-    def from_questions(cls, questions: list[Question], notes: str = "") -> "ReviewSession":
+    def from_questions(
+        cls,
+        questions: list[Question],
+        notes: str = "",
+        wrong_fraction: str | None = None,
+    ) -> "ReviewSession":
+        """Build a session whose imported sources are derived from the questions' provenance."""
         imported_sources: list[ImportedSource] = []
         seen_sources: set[tuple[str, str, str]] = set()
 
@@ -50,4 +61,9 @@ class ReviewSession:
                 )
             )
 
-        return cls(questions=list(questions), imported_sources=imported_sources, notes=notes)
+        return cls(
+            questions=list(questions),
+            imported_sources=imported_sources,
+            notes=notes,
+            wrong_fraction=wrong_fraction,
+        )

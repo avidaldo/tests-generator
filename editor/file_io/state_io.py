@@ -194,20 +194,26 @@ def _deserialize_review_session(data: dict, filepath: Path) -> ReviewSession:
         questions=questions,
         imported_sources=imported_sources,
         notes=data.get("notes", ""),
+        wrong_fraction=data.get("wrong_fraction"),
         artifact_type=data.get("artifact_type", REVIEW_SESSION_ARTIFACT_TYPE),
         version=data.get("version", REVIEW_SESSION_VERSION),
     )
     if review_session.imported_sources:
         return review_session
-    return ReviewSession.from_questions(review_session.questions, notes=review_session.notes)
+    return ReviewSession.from_questions(
+        review_session.questions,
+        notes=review_session.notes,
+        wrong_fraction=review_session.wrong_fraction,
+    )
 
 
 def save_review_session(review_session: ReviewSession, filepath: Path) -> None:
-    """Save a Stage 4 review session to a JSON file."""
+    """Save a Stage 4 review session to a JSON file; wrong_fraction is written only when the session has one."""
     data = {
         "artifact_type": REVIEW_SESSION_ARTIFACT_TYPE,
         "version": review_session.version,
         "notes": review_session.notes,
+        **({"wrong_fraction": review_session.wrong_fraction} if review_session.wrong_fraction is not None else {}),
         "imported_sources": [
             _serialize_imported_source(imported_source)
             for imported_source in review_session.imported_sources
@@ -243,11 +249,14 @@ def load_stage3_batch(filepath: Path) -> list[Question]:
     return _deserialize_review_session(data, filepath).questions
 
 
-def save_state(questions: list[Question], filepath: Path, notes: str = "") -> None:
-    """Save the current state to a JSON file."""
-    session = ReviewSession.from_questions(questions)
-    session.notes = notes
-    save_review_session(session, filepath)
+def save_state(
+    questions: list[Question],
+    filepath: Path,
+    notes: str = "",
+    wrong_fraction: str | None = None,
+) -> None:
+    """Save the current state to a JSON file as a review session with these notes and wrong_fraction."""
+    save_review_session(ReviewSession.from_questions(questions, notes, wrong_fraction), filepath)
 
 
 def load_state(filepath: Path) -> list[Question]:

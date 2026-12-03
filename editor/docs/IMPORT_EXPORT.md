@@ -70,6 +70,7 @@ Rules:
 
 - exports only questions marked `Lista`,
 - writes Moodle XML,
+- gives every wrong answer the session's `wrong_fraction` when its JSON has one (see [Scoring](../../docs/editor_json_schema.md#scoring)); otherwise each answer keeps its own fraction,
 - does not modify the current review session.
 
 Use `Archivo -> Exportar -> Moodle XML (solo fáciles)...` only when you want the approved easy subset.

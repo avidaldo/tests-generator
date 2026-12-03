@@ -33,6 +33,9 @@ MOODLE_DEFAULTS = {
 READY_DISTRACTORS = 3
 BATCH_DISTRACTORS = {"1.0": 6, "2.0": 4}
 
+# Optional review-session field: the fraction every wrong answer gets on export, instead of its own.
+WRONG_FRACTION_FIELD = "wrong_fraction"
+
 
 def load_json(path: Path) -> dict:
     """Read a question file: a JSON object with a 'questions' array."""
@@ -70,6 +73,22 @@ def is_correct_fraction(fraction: object) -> bool:
         return float(str(fraction)) >= 100
     except ValueError:
         return False
+
+
+def wrong_fraction_problem(value: object) -> str | None:
+    """Say why a value can't be the fraction of every wrong answer, or return None when it can.
+
+    It must be a string holding a number from -100 to 0, like an answer's own fraction ("-50", "-33.33333").
+    """
+    if not isinstance(value, str):
+        return f"must be a string such as \"-33.33333\", not {type(value).__name__}"
+    try:
+        number = float(value)
+    except ValueError:
+        return "is not a number"
+    if not -100 <= number <= 0:
+        return "must be between -100 and 0"
+    return None
 
 
 def answer_shape_problems(

@@ -7,6 +7,9 @@ from models.question import Question
 from qb.export import moodle_xml
 
 
-def generate_xml(questions: Sequence[Question]) -> str:
-    """Return Moodle XML for the questions; raises qb.export.ExportError for a question with the wrong shape."""
-    return moodle_xml([_serialize_question(question) for question in questions])
+def generate_xml(questions: Sequence[Question], wrong_fraction: str | None = None) -> str:
+    """Return Moodle XML for the questions; wrong_fraction, when given, replaces every distractor's fraction.
+
+    Raises qb.export.ExportError for an invalid wrong_fraction or a question with the wrong shape.
+    """
+    return moodle_xml([_serialize_question(question) for question in questions], wrong_fraction=wrong_fraction)

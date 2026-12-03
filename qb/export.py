@@ -14,6 +14,7 @@ from qb.schema import (
     is_correct_fraction,
     normalize_status,
     question_label,
+    wrong_fraction_problem,
 )
 
 
@@ -53,9 +54,12 @@ def moodle_xml(
     Questions are grouped by category in order of first appearance. Questions without a category come first,
     before any category element, so Moodle puts them in the category chosen in its import form instead of the
     category of the question before them. A ready question needs 1 key and 3 distractors; any other question,
-    exactly 1 key. wrong_fraction, when given, replaces the fraction of every distractor.
-    Raises ExportError listing every question that breaks those rules.
+    exactly 1 key. wrong_fraction, when given, replaces the fraction of every distractor; it is the review
+    session's `wrong_fraction` field or the `--wrong-fraction` option of `qb export`.
+    Raises ExportError for an invalid wrong_fraction, or listing every question that breaks those rules.
     """
+    if wrong_fraction is not None and (problem := wrong_fraction_problem(wrong_fraction)):
+        raise ExportError(f"wrong_fraction {wrong_fraction!r} {problem}.")
     problems = [
         f"{question_label(question)}: {problem} is {actual}, expected {expected}"
         for question in questions

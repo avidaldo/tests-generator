@@ -72,6 +72,12 @@ def test_wrong_fraction_replaces_only_distractor_fractions() -> None:
     assert [answer.get("fraction") for answer in root.iter("answer")] == ["100", "-33.33333", "-33.33333", "-33.33333"]
 
 
+@pytest.mark.parametrize("value", ["-33,3", "10", "-150", -33.33333])
+def test_an_invalid_wrong_fraction_is_not_exported(value: object) -> None:
+    with pytest.raises(ExportError, match="wrong_fraction"):
+        moodle_xml([_question("Q")], wrong_fraction=value)
+
+
 def test_qt_documents_are_cleaned_before_export() -> None:
     qt_stem = (
         '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN"><html><head><meta name="qrichtext" content="1" />'
@@ -106,6 +112,45 @@ def test_cli_export_writes_only_ready_questions(tmp_path: Path) -> None:
 def test_cli_export_fails_when_nothing_matches(tmp_path: Path) -> None:
     session = tmp_path / "session.json"
     session.write_text(json.dumps({"questions": [_question("A", status="pending")]}), encoding="utf-8")
+
+    assert main(["export", str(session), str(tmp_path / "out.xml")]) == 1
+    assert not (tmp_path / "out.xml").exists()
+
+
+def _session_file(tmp_path: Path, **envelope) -> Path:
+    session = tmp_path / "session.json"
+    data = {"artifact_type": "review_session", **envelope, "questions": [_question("A")]}
+    session.write_text(json.dumps(data), encoding="utf-8")
+    return session
+
+
+def _exported_fractions(xml_path: Path) -> list[str]:
+    return [answer.get("fraction") for answer in ElementTree.parse(xml_path).getroot().iter("answer")]
+
+
+def test_cli_export_applies_the_files_wrong_fraction(tmp_path: Path) -> None:
+    session = _session_file(tmp_path, wrong_fraction="-33.33333")
+
+    assert main(["export", str(session), str(tmp_path / "out.xml")]) == 0
+    assert _exported_fractions(tmp_path / "out.xml") == ["100", "-33.33333", "-33.33333", "-33.33333"]
+
+
+def test_cli_export_without_the_field_keeps_each_answers_fraction(tmp_path: Path) -> None:
+    session = _session_file(tmp_path)
+
+    assert main(["export", str(session), str(tmp_path / "out.xml")]) == 0
+    assert _exported_fractions(tmp_path / "out.xml") == ["100", "-50", "-50", "-50"]
+
+
+def test_the_wrong_fraction_option_overrides_the_files_field(tmp_path: Path) -> None:
+    session = _session_file(tmp_path, wrong_fraction="-33.33333")
+
+    assert main(["export", str(session), str(tmp_path / "out.xml"), "--wrong-fraction", "-25"]) == 0
+    assert _exported_fractions(tmp_path / "out.xml") == ["100", "-25", "-25", "-25"]
+
+
+def test_cli_export_refuses_an_invalid_wrong_fraction_in_the_file(tmp_path: Path) -> None:
+    session = _session_file(tmp_path, wrong_fraction="-1/3")
 
     assert main(["export", str(session), str(tmp_path / "out.xml")]) == 1
     assert not (tmp_path / "out.xml").exists()

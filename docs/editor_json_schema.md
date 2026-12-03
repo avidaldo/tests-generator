@@ -1,7 +1,7 @@
 # Editor JSON Schemas
 
 > Version: 1.0
-> This document is the canonical single source of truth for the JSON payloads shared between `generate-questions.prompt.md` (Stage 3 output), the editor (`editor/file_io/state_io.py`), and the Moodle XML exporter (`resources/json_to_moodle_xml.py`).
+> This document is the canonical single source of truth for the JSON payloads shared between `generate-questions.prompt.md` (Stage 3 output), the editor (`editor/file_io/state_io.py`), and the Moodle XML exporter (`qb export`, which `resources/json_to_moodle_xml.py` calls).
 
 The Stage 3 to Stage 5 workflow now uses two JSON envelopes that share the `questions[]` payload:
 
@@ -37,6 +37,8 @@ Editor contract: the Stage 3 import actions accept this envelope only. If the us
 {
   "artifact_type": "review_session",
   "version": "1.0",
+  "notes": "",
+  "wrong_fraction": "-33.33333",
   "imported_sources": [ ... ],
   "questions": [ ... ]
 }
@@ -51,6 +53,7 @@ The `Abrir sesión de revisión...` action accepts this envelope. Older editor-s
 | `artifact_type` | string | Always `"review_session"` for editor-owned sessions. |
 | `version` | string | Schema version. Currently always `"1.0"`. |
 | `notes` | string | General review-session notes (e.g. issues list, future specifications, missing questions). |
+| `wrong_fraction` | string | Optional. The fraction every wrong answer gets on export, instead of its own `fraction`: a number from -100 to 0 written as a string, such as `"-33.33333"`; export refuses any other value. Absent, each answer keeps its own fraction. The editor keeps the field on every save and writes it only when the session has it; it has no control to change it, so set it in the JSON. See [Scoring](#scoring). |
 | `imported_sources` | array | Optional session-level provenance summary. See [Imported Source Object](#imported-source-object). |
 | `questions` | array | Ordered list of question objects. Export continues to read this top-level array directly. |
 
@@ -139,7 +142,7 @@ The editor fills these with correct defaults on import. Stage 3 generation shoul
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `text` | string | yes | HTML answer text. |
-| `fraction` | string | yes | `"100"` for the correct answer and `"-50"` for each distractor. See [Scoring](#scoring). |
+| `fraction` | string | yes | `"100"` for the correct answer and `"-50"` for each distractor; a session's `wrong_fraction` replaces the distractors' value on export. See [Scoring](#scoring). |
 | `feedback` | string | yes | HTML. Explanation shown to the student after the attempt. Required on every option because the adversarial validation step depends on it. |
 | `format` | string | yes | Always `"html"`. |
 | `correct_reviewed` | boolean | no | Reviewer flag indicating that a distractor has been reviewed and marked as correct/valid by a human. Defaults to `false`. |
@@ -152,13 +155,23 @@ Stage 4 review-session questions may contain fewer answers after human pruning. 
 
 ## Scoring
 
-`fraction` values implement a 1/2-penalty scheme:
+Each answer's `fraction` is the share of the question grade it gives. By default the workflow writes a 1/2-penalty scheme:
 
 - **Correct answer** `"100"` → student scores +100% of the question grade.
 - **Each wrong answer** `"-50"` → student scores −50%.
+
+A course can use another penalty for every wrong answer of an exam with the review session's `wrong_fraction`, for instance `"-33.33333"`. Export applies it in this order:
+
+1. `qb export --wrong-fraction <value>`, for that one export;
+2. the session's `wrong_fraction`, in `qb export` and in the editor's two XML exports;
+3. otherwise, each answer's own `fraction`.
+
+With *k* options, a penalty of −100/(*k* − 1) makes a blind guess worth zero on average: −33.33333 with 4 options. With −50 and 4 options, a blind guess loses 12.5% of the question grade on average.
+
+Moodle's question import refuses, by default, a grade that isn't in its list of grades (… `-50`, `-33.33333`, `-25` …), so use one of those values.
 
 This is the answer-level penalty. Do not confuse it with the `penalty` field, which is a Moodle adaptive/interactive multi-try concept and is always `"0.0000000"` in this workflow.
 
 ## Export Note
 
-`resources/json_to_moodle_xml.py` reads the top-level `questions` array and ignores review-session metadata such as `artifact_type` and `imported_sources`. It exports the reviewed answer array as-is, and it does not emit question-level provenance metadata such as `generated_by_model` into Moodle XML. This is intentional: Stage 4 review-session JSON is the living artifact, while Moodle XML remains the final export format.
+`qb export` (and `resources/json_to_moodle_xml.py`, which calls it) reads the top-level `questions` array and the optional `wrong_fraction`, and ignores the rest of the review-session metadata, such as `artifact_type` and `imported_sources`. It exports the reviewed answer array as-is, except that `wrong_fraction` replaces the distractors' fractions, and it does not emit question-level provenance metadata such as `generated_by_model` into Moodle XML. This is intentional: Stage 4 review-session JSON is the living artifact, while Moodle XML remains the final export format.

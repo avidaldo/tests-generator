@@ -138,6 +138,31 @@ class StateIoArtifactTests(unittest.TestCase):
         self.assertEqual(saved_question["checks"], {"verdict": "repair"})
         self.assertEqual(saved_question["answers"][1]["misconception"]["belief"], "k-NN scales by itself.")
 
+    def test_round_trip_keeps_the_sessions_wrong_fraction(self) -> None:
+        session_path = self._write_json({
+            "artifact_type": REVIEW_SESSION_ARTIFACT_TYPE,
+            "version": "1.0",
+            "wrong_fraction": "-33.33333",
+            "questions": [self._make_question_data()],
+        }, "session.json")
+
+        review_session = load_review_session(session_path)
+        save_review_session(review_session, session_path)
+
+        self.assertEqual(review_session.wrong_fraction, "-33.33333")
+        self.assertEqual(json.loads(session_path.read_text(encoding="utf-8"))["wrong_fraction"], "-33.33333")
+
+    def test_a_session_without_wrong_fraction_is_saved_without_it(self) -> None:
+        session_path = self._write_json({
+            "artifact_type": REVIEW_SESSION_ARTIFACT_TYPE,
+            "version": "1.0",
+            "questions": [self._make_question_data()],
+        }, "session.json")
+
+        save_review_session(load_review_session(session_path), session_path)
+
+        self.assertNotIn("wrong_fraction", json.loads(session_path.read_text(encoding="utf-8")))
+
     def _write_json(self, payload: dict, filename: str) -> Path:
         temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(temp_dir.cleanup)
